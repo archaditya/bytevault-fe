@@ -21,7 +21,10 @@ export async function generateMetadata({
   try {
     const res = await fetch(
       `${apiBase}/api/v1/ephemeral/metadata/${encodeURIComponent(token)}`,
-      { next: { revalidate: 30 } }
+      {
+        next: { revalidate: 30 },
+        signal: AbortSignal.timeout(2000),
+      }
     );
 
     if (!res.ok) {
@@ -46,17 +49,11 @@ export async function generateMetadata({
     const typeInfo = getFriendlyFileType(share.content_type, filename);
     const badge = typeInfo.badge || "FILE";
 
-    const titleWithBrand = formattedSize
-      ? `${filename} (${formattedSize}) | PushPostVault`
-      : `${filename} | PushPostVault`;
-
-    const cleanTitle = formattedSize
-      ? `${filename} (${formattedSize})`
-      : filename;
-
-    const description = `Download ${filename}${
-      formattedSize ? ` (${formattedSize})` : ""
-    } via secure instant share on PushPostVault. Single-use and time-limited file transfer.`;
+    const titleWithBrand = `${filename} | PushPostVault`;
+    const cleanTitle = filename;
+    const description = `${typeInfo.label}${
+      formattedSize ? ` • ${formattedSize}` : ""
+    } • Instant Share on PushPostVault`;
 
     const ogImageUrl =
       share.thumbnail_url && typeof share.thumbnail_url === "string"

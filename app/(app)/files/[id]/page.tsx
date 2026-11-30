@@ -32,6 +32,7 @@ import {
   useFileHistory,
   useDeleteFileMutation,
   useToggleShareMutation,
+  useUpdateFileDescriptionMutation,
   useFoldersFlat,
 } from "@/services";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -108,6 +109,26 @@ export default function FileDetailsPage({
 
   const deleteMutation = useDeleteFileMutation();
   const toggleShareMutation = useToggleShareMutation();
+  const updateDescriptionMutation = useUpdateFileDescriptionMutation();
+
+  const [descriptionInput, setDescriptionInput] = useState("");
+  useEffect(() => {
+    setDescriptionInput(file?.description || "");
+  }, [file?.description]);
+
+  const handleSaveDescription = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file) return;
+    try {
+      await updateDescriptionMutation.mutateAsync({
+        id: file.id,
+        description: descriptionInput.trim(),
+      });
+      toast.success("Description saved");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save description");
+    }
+  };
   const [isTruncated, setIsTruncated] = useState(false);
 
   const ext = useMemo(() => {
@@ -644,6 +665,39 @@ export default function FileDetailsPage({
                   </div>
                 </div>
               )}
+
+              <form onSubmit={handleSaveDescription} className="flex flex-col gap-1.5 pt-1 border-t border-border/60">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase tracking-wider font-medium text-ink-faint">
+                    Link Preview Description
+                  </span>
+                  <span className="text-[10px] text-ink-faint">
+                    {descriptionInput.length}/300
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    maxLength={300}
+                    value={descriptionInput}
+                    onChange={(e) => setDescriptionInput(e.target.value)}
+                    placeholder="Add a short note for link previews..."
+                    className="flex-1 rounded-md border border-border bg-bg px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-accent min-w-0"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="secondary"
+                    disabled={
+                      updateDescriptionMutation.isPending ||
+                      descriptionInput.trim() === (file.description || "").trim()
+                    }
+                    className="shrink-0 text-xs"
+                  >
+                    {updateDescriptionMutation.isPending ? "Saving..." : "Save"}
+                  </Button>
+                </div>
+              </form>
 
               <Button
                 size="sm"
