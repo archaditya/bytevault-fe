@@ -118,6 +118,14 @@ export function getFriendlyFileType(mimeType?: string, filename?: string): Frien
     return { label: `${sub} Audio`, badge: sub.slice(0, 5), category: "audio" };
   }
 
+  // Android Apps / Installers
+  if (["apk", "xapk", "aab"].includes(ext) || mime.includes("android.package-archive")) {
+    return { label: "Android App Package", badge: "APK", category: "other" };
+  }
+  if (["exe", "msi", "dmg", "pkg", "deb", "rpm", "iso"].includes(ext)) {
+    return { label: `${ext.toUpperCase()} Installer`, badge: ext.toUpperCase(), category: "other" };
+  }
+
   // Archives
   if (["zip", "tar", "gz", "tgz", "rar", "7z", "bz2"].includes(ext) || mime.includes("zip") || mime.includes("compressed") || mime.includes("archive")) {
     const sub = ext.toUpperCase() || "ZIP";
