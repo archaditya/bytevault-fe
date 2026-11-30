@@ -19,8 +19,9 @@ export async function generateMetadata({
     "http://localhost:8080";
 
   try {
-    const res = await fetch(`${apiBase}/api/v1/files/public/${id}/metadata`, {
+    const res = await fetch(`${apiBase}/api/v1/files/public/${id}/metadata?lite=true`, {
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2000),
     });
 
     if (!res.ok) {
@@ -45,17 +46,11 @@ export async function generateMetadata({
     const typeInfo = getFriendlyFileType(data.content_type, filename);
     const badge = typeInfo.badge || "FILE";
 
-    const titleWithBrand = formattedSize
-      ? `${filename} (${formattedSize}) | PushPostVault`
-      : `${filename} | PushPostVault`;
-
-    const cleanTitle = formattedSize
-      ? `${filename} (${formattedSize})`
-      : filename;
-
-    const description = `Download ${filename}${
-      formattedSize ? ` (${formattedSize})` : ""
-    } securely on PushPostVault. Resumable, high-speed transfer with auto-expiring links.`;
+    const titleWithBrand = `${filename} | PushPostVault`;
+    const cleanTitle = filename;
+    const description = `${typeInfo.label}${
+      formattedSize ? ` • ${formattedSize}` : ""
+    } • Shared via PushPostVault`;
 
     let ogImageUrl: string;
     let isGeneratedCard = false;
@@ -69,7 +64,8 @@ export async function generateMetadata({
     } else if (
       data.content_type &&
       typeof data.content_type === "string" &&
-      data.content_type.toLowerCase().startsWith("image/")
+      data.content_type.toLowerCase().startsWith("image/") &&
+      (!data.file_size || data.file_size <= 5 * 1024 * 1024)
     ) {
       ogImageUrl = `${siteUrl}/api/v1/files/public/${id}?inline=true`;
     } else {

@@ -20,6 +20,7 @@ export async function generateMetadata({
   try {
     const res = await fetch(`${apiBase}/api/v1/folders/public/${id}`, {
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2000),
     });
 
     if (!res.ok) {
@@ -35,13 +36,11 @@ export async function generateMetadata({
     const folderName = data?.folder?.name || "Shared Folder";
     const fileCount = Array.isArray(data?.files) ? `${data.files.length} files` : "Folder";
 
-    const titleWithBrand = `${folderName} (Shared Folder) | PushPostVault`;
-    const cleanTitle = `${folderName} (Shared Folder)`;
-    const description = `Access and download files from "${folderName}" securely on PushPostVault. Fast, organized, and secure cloud sharing.`;
+    const titleWithBrand = `${folderName} | PushPostVault`;
+    const cleanTitle = folderName;
+    const description = `Shared Folder • ${fileCount} • PushPostVault`;
 
-    const ogImageUrl = `${siteUrl}/og?title=${encodeURIComponent(
-      folderName
-    )}&size=${encodeURIComponent(fileCount)}&type=FOLDER`;
+    const ogImageUrl = `${siteUrl}/og?size=${encodeURIComponent(fileCount)}&type=FOLDER`;
 
     return {
       title: titleWithBrand,
