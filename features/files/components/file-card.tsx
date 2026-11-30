@@ -167,7 +167,27 @@ export function FileCard({
   const handleToggleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    toggleShareMutation.mutate({ id: file.id, isPublic: !file.shared });
+    const willBePublic = !file.shared;
+    toggleShareMutation.mutate(
+      { id: file.id, isPublic: willBePublic },
+      {
+        onSuccess: () => {
+          if (willBePublic) {
+            const shareUrl = `${window.location.origin}/s/${file.id}`;
+            if (navigator.clipboard?.writeText) {
+              navigator.clipboard.writeText(shareUrl).then(
+                () => toast.success("Link copied to clipboard!"),
+                () => toast.success("File is now public")
+              );
+            } else {
+              toast.success("File is now public");
+            }
+          } else {
+            toast.success("File is now private");
+          }
+        },
+      }
+    );
   };
 
   return (

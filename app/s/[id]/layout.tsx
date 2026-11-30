@@ -57,11 +57,27 @@ export async function generateMetadata({
       formattedSize ? ` (${formattedSize})` : ""
     } securely on PushPostVault. Resumable, high-speed transfer with auto-expiring links.`;
 
-    const ogImageUrl = `${siteUrl}/og?title=${encodeURIComponent(
-      filename
-    )}&size=${encodeURIComponent(formattedSize)}&type=${encodeURIComponent(
-      badge
-    )}`;
+    let ogImageUrl: string;
+    let isGeneratedCard = false;
+
+    if (data.thumbnail_url && typeof data.thumbnail_url === "string") {
+      ogImageUrl = data.thumbnail_url.startsWith("http")
+        ? data.thumbnail_url
+        : `${siteUrl}${data.thumbnail_url.startsWith("/") ? "" : "/"}${data.thumbnail_url}`;
+    } else if (data.has_thumbnail) {
+      ogImageUrl = `${siteUrl}/api/v1/files/public/${id}/thumbnail`;
+    } else if (
+      data.content_type &&
+      typeof data.content_type === "string" &&
+      data.content_type.toLowerCase().startsWith("image/")
+    ) {
+      ogImageUrl = `${siteUrl}/api/v1/files/public/${id}?inline=true`;
+    } else {
+      isGeneratedCard = true;
+      ogImageUrl = `${siteUrl}/og?size=${encodeURIComponent(
+        formattedSize
+      )}&type=${encodeURIComponent(badge)}`;
+    }
 
     return {
       title: titleWithBrand,
@@ -73,12 +89,17 @@ export async function generateMetadata({
         siteName: "PushPostVault",
         type: "website",
         images: [
-          {
-            url: ogImageUrl,
-            width: 1200,
-            height: 630,
-            alt: filename,
-          },
+          isGeneratedCard
+            ? {
+                url: ogImageUrl,
+                width: 1200,
+                height: 630,
+                alt: filename,
+              }
+            : {
+                url: ogImageUrl,
+                alt: filename,
+              },
         ],
       },
       twitter: {
