@@ -42,6 +42,7 @@ import { CodePreview } from "@/features/files/components/preview/code-preview";
 
 interface EphemeralShare {
   filename: string;
+  description?: string;
   file_size: number;
   content_type?: string;
   status?: string; // 'UPLOADING', 'ACTIVE', 'BURNED', 'EXPIRED'
@@ -557,6 +558,11 @@ export default function InstantSharePage() {
                     <h1 className="text-base md:text-lg font-bold text-ink break-words line-clamp-2" title={share.filename}>
                       {share.filename}
                     </h1>
+                    {share.description && (
+                      <p className="mt-1 text-xs md:text-sm text-ink-muted line-clamp-2">
+                        {share.description}
+                      </p>
+                    )}
                     <div className="flex items-center justify-center md:justify-start gap-2 mt-1 text-xs text-ink-muted font-mono">
                       <span>{formatBytes(share.file_size)}</span>
                       <span>•</span>

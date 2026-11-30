@@ -51,9 +51,13 @@ export async function generateMetadata({
 
     const titleWithBrand = `${filename} | PushPostVault`;
     const cleanTitle = filename;
-    const description = `${typeInfo.label}${
-      formattedSize ? ` • ${formattedSize}` : ""
-    } • Instant Share on PushPostVault`;
+    const customDesc =
+      typeof share.description === "string" ? share.description.trim() : "";
+    const description = customDesc
+      ? `${customDesc}${formattedSize ? ` (${formattedSize})` : ""}`
+      : `${typeInfo.label}${
+          formattedSize ? ` • ${formattedSize}` : ""
+        } • Instant Share on PushPostVault`;
 
     const ogImageUrl =
       share.thumbnail_url && typeof share.thumbnail_url === "string"
