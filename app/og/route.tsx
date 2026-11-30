@@ -6,13 +6,10 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const title = searchParams.get("title") || "Shared File";
     const size = searchParams.get("size") || "";
     const type = (searchParams.get("type") || "FILE").toUpperCase().slice(0, 8);
 
-    // Truncate long titles for neat card presentation
-    const displayTitle =
-      title.length > 42 ? `${title.slice(0, 24)}...${title.slice(-14)}` : title;
+    const isFolder = type === "FOLDER";
 
     return new ImageResponse(
       (
@@ -21,135 +18,100 @@ export async function GET(request: NextRequest) {
             height: "100%",
             width: "100%",
             display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            backgroundColor: "#09090b",
-            padding: "54px 64px",
-            fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#0c0c0f",
+            fontFamily:
+              "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
             position: "relative",
-            overflow: "hidden",
           }}
         >
-          {/* Subtle gradient background glow */}
+          {/* Subtle centered glow */}
           <div
             style={{
               position: "absolute",
-              top: "-150px",
-              right: "-150px",
-              width: "500px",
-              height: "500px",
+              width: "460px",
+              height: "460px",
               borderRadius: "50%",
-              background: "radial-gradient(circle, rgba(249, 115, 22, 0.18) 0%, rgba(9, 9, 11, 0) 70%)",
+              background:
+                "radial-gradient(circle, rgba(249, 115, 22, 0.16) 0%, rgba(12, 12, 15, 0) 70%)",
             }}
           />
 
-          {/* Top Header Bar */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              width: "100%",
-              zIndex: 1,
-            }}
-          >
-            {/* Logo + Brand Name */}
-            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-              <div
-                style={{
-                  width: "44px",
-                  height: "44px",
-                  borderRadius: "12px",
-                  backgroundColor: "#f97316",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {/* Vault Cloud / Lock Icon */}
-                <svg
-                  width="26"
-                  height="26"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-                </svg>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <span
-                  style={{
-                    fontSize: "24px",
-                    fontWeight: 800,
-                    color: "#ffffff",
-                    letterSpacing: "-0.5px",
-                  }}
-                >
-                  PushPost<span style={{ color: "#f97316" }}>Vault</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Secure Share Tag */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "8px 16px",
-                borderRadius: "9999px",
-                backgroundColor: "rgba(249, 115, 22, 0.12)",
-                border: "1px solid rgba(249, 115, 22, 0.35)",
-              }}
-            >
-              <div
-                style={{
-                  width: "8px",
-                  height: "8px",
-                  borderRadius: "50%",
-                  backgroundColor: "#22c55e",
-                }}
-              />
-              <span
-                style={{
-                  fontSize: "14px",
-                  fontWeight: 600,
-                  color: "#fdba74",
-                  letterSpacing: "0.5px",
-                  textTransform: "uppercase",
-                }}
-              >
-                Verified Share Link
-              </span>
-            </div>
-          </div>
-
-          {/* Central Card Body */}
+          {/* Center-safe 520x520 emblem container (never cropped in 1:1 or 16:9) */}
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              backgroundColor: "#141417",
-              borderRadius: "24px",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "24px",
+              width: "440px",
+              height: "440px",
+              borderRadius: "40px",
+              backgroundColor: "#141418",
               border: "1px solid #27272a",
               padding: "40px",
-              gap: "20px",
-              zIndex: 1,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-              {/* Type Pill */}
+            {/* File / Folder Icon */}
+            <div
+              style={{
+                width: "136px",
+                height: "136px",
+                borderRadius: "32px",
+                backgroundColor: "rgba(249, 115, 22, 0.12)",
+                border: "2px solid rgba(249, 115, 22, 0.35)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {isFolder ? (
+                <svg
+                  width="68"
+                  height="68"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#f97316"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                </svg>
+              ) : (
+                <svg
+                  width="68"
+                  height="68"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#f97316"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                </svg>
+              )}
+            </div>
+
+            {/* Type Badge + Size */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+              }}
+            >
               <div
                 style={{
-                  padding: "6px 16px",
-                  borderRadius: "8px",
+                  padding: "8px 22px",
+                  borderRadius: "10px",
                   backgroundColor: "#f97316",
                   color: "#09090b",
-                  fontSize: "15px",
+                  fontSize: "24px",
                   fontWeight: 800,
                   letterSpacing: "0.5px",
                 }}
@@ -160,11 +122,11 @@ export async function GET(request: NextRequest) {
               {size ? (
                 <div
                   style={{
-                    padding: "6px 14px",
-                    borderRadius: "8px",
+                    padding: "8px 18px",
+                    borderRadius: "10px",
                     backgroundColor: "#27272a",
                     color: "#e4e4e7",
-                    fontSize: "15px",
+                    fontSize: "22px",
                     fontWeight: 600,
                   }}
                 >
@@ -173,62 +135,38 @@ export async function GET(request: NextRequest) {
               ) : null}
             </div>
 
-            {/* File Name */}
-            <div
-              style={{
-                fontSize: "44px",
-                fontWeight: 700,
-                color: "#f4f4f5",
-                lineHeight: 1.2,
-                wordBreak: "break-all",
-              }}
-            >
-              {displayTitle}
-            </div>
-
-            {/* Subtext info */}
+            {/* Brand Mark */}
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: "10px",
-                color: "#a1a1aa",
-                fontSize: "18px",
+                marginTop: "8px",
               }}
             >
               <svg
-                width="20"
-                height="20"
+                width="24"
+                height="24"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#22c55e"
-                strokeWidth="2"
+                stroke="#f97316"
+                strokeWidth="2.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
               </svg>
-              <span>Ready to download • Resumable & high-speed transfer</span>
+              <span
+                style={{
+                  fontSize: "22px",
+                  fontWeight: 700,
+                  color: "#a1a1aa",
+                  letterSpacing: "-0.3px",
+                }}
+              >
+                PushPost<span style={{ color: "#f97316" }}>Vault</span>
+              </span>
             </div>
-          </div>
-
-          {/* Bottom Footer */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              width: "100%",
-              color: "#71717a",
-              fontSize: "16px",
-              fontWeight: 500,
-              zIndex: 1,
-            }}
-          >
-            <span>pushpostvault.com — Send and collect large files</span>
-            <span>Zero account required • Auto-expiring links</span>
           </div>
         </div>
       ),

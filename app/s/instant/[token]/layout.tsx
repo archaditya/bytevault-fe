@@ -58,11 +58,14 @@ export async function generateMetadata({
       formattedSize ? ` (${formattedSize})` : ""
     } via secure instant share on PushPostVault. Single-use and time-limited file transfer.`;
 
-    const ogImageUrl = `${siteUrl}/og?title=${encodeURIComponent(
-      filename
-    )}&size=${encodeURIComponent(formattedSize)}&type=${encodeURIComponent(
-      badge
-    )}`;
+    const ogImageUrl =
+      share.thumbnail_url && typeof share.thumbnail_url === "string"
+        ? share.thumbnail_url.startsWith("http")
+          ? share.thumbnail_url
+          : `${siteUrl}${share.thumbnail_url.startsWith("/") ? "" : "/"}${share.thumbnail_url}`
+        : `${siteUrl}/og?size=${encodeURIComponent(
+            formattedSize
+          )}&type=${encodeURIComponent(badge)}`;
 
     return {
       title: titleWithBrand,

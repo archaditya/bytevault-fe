@@ -225,11 +225,24 @@ export default function FileDetailsPage({
   };
 
   const handleToggleShare = () => {
+    const willBePublic = !file.shared;
     toggleShareMutation.mutate(
-      { id: file.id, isPublic: !file.shared },
+      { id: file.id, isPublic: willBePublic },
       {
         onSuccess: () => {
-          toast.success(file.shared ? "File is now private" : "File is now public");
+          if (willBePublic) {
+            const shareUrl = `${window.location.origin}/s/${file.id}`;
+            if (navigator.clipboard?.writeText) {
+              navigator.clipboard.writeText(shareUrl).then(
+                () => toast.success("File is public & link copied to clipboard!"),
+                () => toast.success("File is now public")
+              );
+            } else {
+              toast.success("File is now public");
+            }
+          } else {
+            toast.success("File is now private");
+          }
         },
       }
     );
