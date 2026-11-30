@@ -463,6 +463,7 @@ export function mapBackendFileToFrontend(f: any): FileRecord {
   return {
     id: f.id,
     name: f.filename,
+    description: f.description || undefined,
     kind,
     sizeBytes: parseInt(f.file_size || "0", 10),
     mimeType: f.content_type,
@@ -797,6 +798,22 @@ export function useRenameFileMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["files"] });
+    },
+  });
+}
+
+export function useUpdateFileDescriptionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, description }: { id: string; description: string }) => {
+      return apiClient(`/api/v1/files/${id}/description`, {
+        method: "PATCH",
+        body: JSON.stringify({ description }),
+      });
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["files"] });
+      queryClient.invalidateQueries({ queryKey: ["file", variables.id] });
     },
   });
 }

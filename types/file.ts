@@ -13,6 +13,7 @@ export type StorageProviderId = "r2" | "s3" | "local";
 export interface FileRecord {
   id: string;
   name: string;
+  description?: string;
   kind: FileKind;
   sizeBytes: number;
   mimeType: string;

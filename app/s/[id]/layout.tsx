@@ -48,9 +48,13 @@ export async function generateMetadata({
 
     const titleWithBrand = `${filename} | PushPostVault`;
     const cleanTitle = filename;
-    const description = `${typeInfo.label}${
-      formattedSize ? ` • ${formattedSize}` : ""
-    } • Shared via PushPostVault`;
+    const customDesc =
+      typeof data.description === "string" ? data.description.trim() : "";
+    const description = customDesc
+      ? `${customDesc}${formattedSize ? ` (${formattedSize})` : ""}`
+      : `${typeInfo.label}${
+          formattedSize ? ` • ${formattedSize}` : ""
+        } • Shared via PushPostVault`;
 
     let ogImageUrl: string;
     let isGeneratedCard = false;

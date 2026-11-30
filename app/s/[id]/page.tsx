@@ -37,6 +37,7 @@ import { CodePreview } from "@/features/files/components/preview/code-preview";
 
 interface FileMetadata {
   filename: string;
+  description?: string;
   file_size: number;
   content_type: string;
   created_at: string;
@@ -481,6 +482,11 @@ export default function PublicSharePage({
                     <h1 className="text-base md:text-lg font-bold text-ink break-words line-clamp-2" title={metadata.filename}>
                       {metadata.filename}
                     </h1>
+                    {metadata.description && (
+                      <p className="mt-1 text-xs md:text-sm text-ink-muted line-clamp-2">
+                        {metadata.description}
+                      </p>
+                    )}
                     <div className="flex items-center justify-center md:justify-start gap-2 mt-1 text-xs text-ink-muted font-mono">
                       <span>{formatBytes(metadata.file_size)}</span>
                       <span>•</span>
