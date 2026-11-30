@@ -170,6 +170,9 @@ export default function InstantUploadPage() {
   const [statusText, setStatusText] = useState("");
 
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [shareDescription, setShareDescription] = useState("");
+  const [savedDescription, setSavedDescription] = useState("");
+  const [savingDescription, setSavingDescription] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -1012,6 +1015,69 @@ export default function InstantUploadPage() {
                   </Button>
                 </div>
 
+                {/* Optional short description for link previews */}
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!shareUrl) return;
+                    const token = shareUrl.split("/").pop();
+                    if (!token) return;
+                    setSavingDescription(true);
+                    try {
+                      const res = await fetch(
+                        `/api/v1/ephemeral/description/${encodeURIComponent(token)}`,
+                        {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ description: shareDescription.trim() }),
+                        }
+                      );
+                      if (!res.ok) {
+                        const errJson = await res.json().catch(() => ({}));
+                        throw new Error(errJson.error || "Failed to save description");
+                      }
+                      setSavedDescription(shareDescription.trim());
+                      toast.success("Link preview description saved!");
+                    } catch (err: any) {
+                      toast.error(err.message || "Failed to save description");
+                    } finally {
+                      setSavingDescription(false);
+                    }
+                  }}
+                  className="flex flex-col gap-1.5 rounded-lg border border-border bg-bg-raised/40 p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">
+                      Link Preview Description (Optional)
+                    </label>
+                    <span className="text-[10px] text-ink-faint">
+                      {shareDescription.length}/300
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={shareDescription}
+                      onChange={(e) => setShareDescription(e.target.value)}
+                      placeholder="Add a short note (e.g. App v2.1 build notes)..."
+                      className="flex-1 rounded-md border border-border bg-bg px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-accent min-w-0"
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="secondary"
+                      disabled={
+                        savingDescription ||
+                        shareDescription.trim() === savedDescription
+                      }
+                      className="shrink-0 text-xs"
+                    >
+                      {savingDescription ? "Saving..." : "Save"}
+                    </Button>
+                  </div>
+                </form>
+
                 {/* Social Share & Quick Action Bar */}
                 <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-bg-raised/40 p-3.5">
                   <p className="text-[12px] font-medium text-ink-muted">Share directly via:</p>
@@ -1101,6 +1167,8 @@ export default function InstantUploadPage() {
                   disabled={uploading}
                   onClick={() => {
                     setShareUrl(null);
+                    setShareDescription("");
+                    setSavedDescription("");
                     setFile(null);
                     setUploading(false);
                     setProgress(0);
