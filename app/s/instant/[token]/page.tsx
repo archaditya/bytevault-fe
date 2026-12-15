@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,7 @@ interface EphemeralShare {
   is_live?: boolean;
   progress_pct?: number;
   uploaded_bytes?: number;
+  expires_at?: string;
 }
 
 export default function InstantSharePage() {
@@ -73,6 +74,8 @@ export default function InstantSharePage() {
   const [mounted, setMounted] = useState(false);
   const [pageUrl, setPageUrl] = useState("");
   const [autoDownload, setAutoDownload] = useState(true);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [metadataAttempt, setMetadataAttempt] = useState(0);
 
   useEffect(() => {
     setMounted(true);
@@ -91,54 +94,97 @@ export default function InstantSharePage() {
     return { isAndroid, isIOS, isMobile: isAndroid || isIOS };
   }, [mounted]);
 
-  const fetchMetadata = useCallback(async () => {
+  useEffect(() => {
     if (!token) {
       setBurned(true);
       setLoading(false);
       return;
     }
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let controller: AbortController | undefined;
+    let inFlight = false;
+    let stopped = false;
+    let delay = 5000;
+    const deadline = Date.now() + 10 * 60 * 1000;
+    setMetadataError(null);
+    setBurned(false);
+    setLoading(true);
 
-    try {
-      const res = await fetch(`/api/v1/ephemeral/metadata/${encodeURIComponent(token)}`);
-      if (!res.ok) {
-        throw new Error("File expired or unavailable");
+    const poll = async () => {
+      if (disposed || stopped || inFlight || document.hidden) return;
+      if (Date.now() >= deadline) {
+        stopped = true;
+        setMetadataError("Automatic checks paused. Check again when the sender is ready.");
+        setLoading(false);
+        return;
       }
-      const json = await res.json();
-      const shareData = json?.data?.share;
-      if (
-        shareData &&
-        typeof shareData.filename === "string" &&
-        typeof shareData.file_size === "number"
-      ) {
-        setShare(shareData);
-        if (shareData.preview_url) {
-          setUnlockedPreviewUrl(shareData.preview_url);
+      inFlight = true;
+      controller = new AbortController();
+      const timeout = setTimeout(() => controller?.abort(), 10000);
+      try {
+        const res = await fetch(`/api/v1/ephemeral/metadata/${encodeURIComponent(token)}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (disposed) return;
+        if (res.status === 404 || res.status === 410) {
+          stopped = true;
+          setBurned(true);
+          return;
         }
-      } else {
-        setBurned(true);
+        if (!res.ok) {
+          throw new Error(res.status === 429
+            ? "Too many requests. Please wait before checking again."
+            : "Unable to check this transfer. Please try again.");
+        }
+        const json = await res.json();
+        if (disposed) return;
+        const data: EphemeralShare | undefined = json?.data?.share;
+        if (!data || typeof data.filename !== "string" || typeof data.file_size !== "number") {
+          throw new Error("Unable to read this transfer. Please try again.");
+        }
+        setShare(data);
+        if (data.preview_url) setUnlockedPreviewUrl(data.preview_url);
+        if (["BURNED", "EXPIRED", "FAILED", "PURGED"].includes(data.status || "") ||
+            (data.expires_at && Date.parse(data.expires_at) <= Date.now())) {
+          stopped = true;
+          setBurned(true);
+          return;
+        }
+        if (data.status === "UPLOADING") {
+          // Schedule only after the preceding request finishes; never overlap requests.
+          timer = setTimeout(poll, delay);
+          delay = Math.min(delay * 1.5, 30000);
+        } else {
+          stopped = true;
+        }
+      } catch (error) {
+        if (!disposed) {
+          stopped = true;
+          setMetadataError(error instanceof Error && error.name !== "AbortError"
+            ? error.message : "Transfer check timed out. Please try again.");
+        }
+      } finally {
+        clearTimeout(timeout);
+        inFlight = false;
+        if (!disposed) setLoading(false);
       }
-    } catch {
-      setBurned(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+    };
+    const onVisibility = () => {
+      clearTimeout(timer);
+      if (!document.hidden) void poll();
+    };
+    void poll();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [token, metadataAttempt]);
 
-  // Initial load
-  useEffect(() => {
-    fetchMetadata();
-  }, [fetchMetadata]);
-
-  // Polling while file is in-flight / uploading from sender
-  useEffect(() => {
-    if (!share || share.status !== "UPLOADING" || burned) return;
-
-    const timer = setInterval(() => {
-      fetchMetadata();
-    }, 1500);
-
-    return () => clearInterval(timer);
-  }, [share, burned, fetchMetadata]);
 
   const safeFilename = share?.filename || "";
   const hasExt = safeFilename.includes(".") && !safeFilename.startsWith(".");
@@ -336,7 +382,15 @@ export default function InstantSharePage() {
         )}
 
         {/* 2. Burned or Not Found State */}
-        {!loading && (burned || !share) && (
+        {!loading && metadataError && !burned && (
+          <div role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-bg-surface p-4 text-sm text-ink">
+            <p>{metadataError}</p>
+            <Button className="mt-3" onClick={() => setMetadataAttempt((attempt) => attempt + 1)}>
+              Check again
+            </Button>
+          </div>
+        )}
+        {!loading && (burned || (!share && !metadataError)) && (
           <div className="flex w-full max-w-md flex-col items-center justify-center text-center rounded-2xl border border-border-strong bg-bg-surface/90 backdrop-blur-xl p-8 shadow-2xl">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-bg-raised text-ink-muted border border-border mb-4">
               <Clock className="h-8 w-8" />
