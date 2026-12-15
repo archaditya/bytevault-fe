@@ -8,6 +8,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const size = searchParams.get("size") || "";
     const type = (searchParams.get("type") || "FILE").toUpperCase().slice(0, 8);
+    const uploadPending = searchParams.get("status") === "uploading";
 
     const isFolder = type === "FOLDER";
 
@@ -116,7 +117,7 @@ export async function GET(request: NextRequest) {
                   letterSpacing: "0.5px",
                 }}
               >
-                {type}
+                {uploadPending ? "UPLOAD PENDING" : type}
               </div>
 
               {size ? (
