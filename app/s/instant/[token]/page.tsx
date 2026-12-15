@@ -30,7 +30,6 @@ import {
   Sparkles,
   ArrowRight,
   Smartphone,
-  Radio,
 } from "lucide-react";
 import { LandingNav } from "@/features/landing/components/landing-nav";
 import { Footer } from "@/features/landing/components/footer";
@@ -382,7 +381,7 @@ export default function InstantSharePage() {
         )}
 
         {/* 2. Burned or Not Found State */}
-        {!loading && metadataError && !burned && (
+        {!loading && metadataError && !burned && share?.status !== "UPLOADING" && (
           <div role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-bg-surface p-4 text-sm text-ink">
             <p>{metadataError}</p>
             <Button className="mt-3" onClick={() => setMetadataAttempt((attempt) => attempt + 1)}>
@@ -491,7 +490,31 @@ export default function InstantSharePage() {
 
                 {/* Preview Viewport */}
                 <div className="flex-1 flex w-full h-full items-center justify-center min-h-[460px] md:min-h-[580px] overflow-hidden bg-bg-surface/50">
-                  {share.has_password && !previewUrl ? (
+                  {share.status === "UPLOADING" ? (
+                    <div role="status" className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-500/20 bg-amber-500/10 text-amber-400">
+                        <Clock className="h-8 w-8" />
+                      </div>
+                      <h2 className="text-lg font-semibold text-ink">Upload not complete yet</h2>
+                      <p className="max-w-sm text-sm leading-relaxed text-ink-muted">
+                        The sender has created this link, but the file has not finished uploading.
+                        Preview and download will become available after the upload completes.
+                      </p>
+                      <p className="max-w-sm text-xs leading-relaxed text-ink-muted">
+                        If the upload was interrupted, ask the sender to resume it or send you a new link.
+                      </p>
+                      {metadataError ? (
+                        <>
+                          <p className="max-w-sm text-xs text-amber-400">{metadataError}</p>
+                          <Button onClick={() => setMetadataAttempt((attempt) => attempt + 1)}>
+                            Check again
+                          </Button>
+                        </>
+                      ) : (
+                        <p className="text-xs text-ink-muted">Checking periodically while this tab is visible.</p>
+                      )}
+                    </div>
+                  ) : share.has_password && !previewUrl ? (
                     <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-bg-surface gap-3">
                       <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-xl">
                         <Lock className="h-8 w-8" />
@@ -629,11 +652,11 @@ export default function InstantSharePage() {
                     <div className="space-y-3.5 md:space-y-4">
                       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs space-y-3">
                         <div className="flex items-center gap-2 font-medium text-amber-400">
-                          <Radio className="h-4 w-4 animate-pulse text-amber-400" />
-                          File is currently streaming from sender
+                          <Clock className="h-4 w-4 text-amber-400" />
+                          Upload pending
                         </div>
                         <p className="text-[11px] text-ink-muted leading-relaxed">
-                          The sender has initiated the transfer. You are connected in standby mode and will be able to download the moment the upload completes.
+                          This link is available before the file is ready. The sender must finish uploading before you can download it.
                         </p>
                         {typeof share.progress_pct === "number" && share.progress_pct > 0 && (
                           <div className="space-y-1">
@@ -667,8 +690,12 @@ export default function InstantSharePage() {
                         className="w-full text-xs font-semibold h-11 rounded-xl bg-bg-raised border border-border text-ink-muted cursor-not-allowed"
                         size="lg"
                       >
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-amber-400" />
-                        Waiting for upload to finish…
+                        {metadataError ? (
+                          <Clock className="mr-2 h-4 w-4 text-amber-400" />
+                        ) : (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin text-amber-400" />
+                        )}
+                        {metadataError ? "Upload incomplete — checks paused" : "Waiting for upload to finish…"}
                       </Button>
                     </div>
                   ) : (

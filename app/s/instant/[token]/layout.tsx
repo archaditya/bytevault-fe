@@ -49,24 +49,27 @@ export async function generateMetadata({
     const typeInfo = getFriendlyFileType(share.content_type, filename);
     const badge = typeInfo.badge || "FILE";
 
-    const titleWithBrand = `${filename} | PushPostVault`;
-    const cleanTitle = filename;
+    const uploadPending = share.status === "UPLOADING";
+    const cleanTitle = uploadPending ? `${filename} — Upload pending` : filename;
+    const titleWithBrand = `${cleanTitle} | PushPostVault`;
     const customDesc =
       typeof share.description === "string" ? share.description.trim() : "";
-    const description = customDesc
+    const description = uploadPending
+      ? "Upload incomplete. The sender has not finished uploading this file. Preview and download will be available after the upload completes."
+      : customDesc
       ? `${customDesc}${formattedSize ? ` (${formattedSize})` : ""}`
       : `${typeInfo.label}${
           formattedSize ? ` • ${formattedSize}` : ""
         } • Instant Share on PushPostVault`;
 
     const ogImageUrl =
-      share.thumbnail_url && typeof share.thumbnail_url === "string"
+      !uploadPending && share.thumbnail_url && typeof share.thumbnail_url === "string"
         ? share.thumbnail_url.startsWith("http")
           ? share.thumbnail_url
           : `${siteUrl}${share.thumbnail_url.startsWith("/") ? "" : "/"}${share.thumbnail_url}`
         : `${siteUrl}/og?size=${encodeURIComponent(
             formattedSize
-          )}&type=${encodeURIComponent(badge)}`;
+          )}&type=${encodeURIComponent(badge)}${uploadPending ? "&status=uploading" : ""}`;
 
     return {
       title: titleWithBrand,
