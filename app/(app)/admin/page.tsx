@@ -79,8 +79,16 @@ export default function AdminPage() {
 
   // Latency status color
   const p95 = telemetry?.latency?.p95_ms || 0;
+  const latencySamples = telemetry?.latency?.sample_count;
+  const hasLatencySamples = latencySamples === undefined
+    ? Boolean(telemetry && telemetry.total_requests > 0)
+    : latencySamples > 0;
+  const latencyValue = (value?: number) => telemetryLoading || !hasLatencySamples
+    ? "--" : `${(value || 0).toFixed(1)}ms`;
   const latencyBadgeColor =
-    p95 < 100
+    !hasLatencySamples
+      ? "bg-bg-raised text-ink-muted border-border"
+      : p95 < 100
       ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
       : p95 < 400
       ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
@@ -160,7 +168,7 @@ export default function AdminPage() {
                   <Zap className="h-3.5 w-3.5 text-amber-500" /> Response Latency
                 </CardTitle>
                 <Badge variant="muted" className={`text-[10px] px-1.5 py-0 font-mono whitespace-nowrap ${latencyBadgeColor}`}>
-                  p95: {p95.toFixed(1)}ms
+                  {telemetryLoading ? "Loading" : hasLatencySamples ? `p95: ${p95.toFixed(1)}ms` : "No recent samples"}
                 </Badge>
               </div>
             </CardHeader>
@@ -169,26 +177,32 @@ export default function AdminPage() {
                 <div className="rounded-lg bg-bg/50 p-2 border border-border">
                   <span className="text-[10px] text-ink-muted block uppercase">p50</span>
                   <span className="font-mono text-sm font-bold text-ink">
-                    {telemetryLoading ? "--" : `${(telemetry?.latency?.p50_ms || 0).toFixed(1)}ms`}
+                    {latencyValue(telemetry?.latency?.p50_ms)}
                   </span>
                 </div>
                 <div className="rounded-lg bg-bg/50 p-2 border border-border">
                   <span className="text-[10px] text-ink-muted block uppercase">p95</span>
                   <span className="font-mono text-sm font-bold text-ink">
-                    {telemetryLoading ? "--" : `${(telemetry?.latency?.p95_ms || 0).toFixed(1)}ms`}
+                    {latencyValue(telemetry?.latency?.p95_ms)}
                   </span>
                 </div>
                 <div className="rounded-lg bg-bg/50 p-2 border border-border">
                   <span className="text-[10px] text-ink-muted block uppercase">p99</span>
                   <span className="font-mono text-sm font-bold text-ink">
-                    {telemetryLoading ? "--" : `${(telemetry?.latency?.p99_ms || 0).toFixed(1)}ms`}
+                    {latencyValue(telemetry?.latency?.p99_ms)}
                   </span>
                 </div>
               </div>
               <div className="flex items-center justify-between text-[11px] text-ink-faint pt-1 border-t border-border">
-                <span>Avg: {(telemetry?.latency?.avg_ms || 0).toFixed(1)}ms</span>
-                <span>Max: {(telemetry?.latency?.max_ms || 0).toFixed(1)}ms</span>
+                <span>Avg: {latencyValue(telemetry?.latency?.avg_ms)}</span>
+                <span>Max: {latencyValue(telemetry?.latency?.max_ms)}</span>
               </div>
+              <p className="text-[10px] leading-relaxed text-ink-muted">
+                {latencySamples === undefined ? "Latency window details unavailable." :
+                  `Last ${telemetry?.latency?.window_seconds || 60}s · ${latencySamples} samples (up to 1,000).`}
+                {latencySamples !== undefined && latencySamples > 0 && latencySamples < 20 && " Small sample; tail percentiles can vary."}
+                {" Server handling time, excluding browser/proxy travel."}
+              </p>
             </CardContent>
           </Card>
 
@@ -348,12 +362,32 @@ export default function AdminPage() {
           </Card>
         )}
 
-        {/* Top Active API Routes */}
+        {telemetry?.slow_routes && telemetry.slow_routes.length > 0 && (
+          <Card className="bg-bg-surface border-border-strong mt-2">
+            <CardHeader className="py-3 px-4 border-b border-border">
+              <CardTitle className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                <Gauge className="h-3.5 w-3.5 text-amber-500" /> Slowest Routes (Last 60s)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {telemetry.slow_routes.map((route) => (
+                <div key={route.route} className="flex flex-col gap-1.5 px-4 py-2.5 text-xs sm:flex-row sm:justify-between">
+                  <span className="min-w-0 truncate font-mono">{route.route}</span>
+                  <span className="shrink-0 font-mono text-[11px] text-ink-muted">
+                    {route.count} samples · avg {route.avg_ms.toFixed(1)} ms · max {route.max_ms.toFixed(1)} ms
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Busiest API Routes Since Restart */}
         {telemetry?.top_routes && telemetry.top_routes.length > 0 && (
           <Card className="bg-bg-surface border-border-strong mt-2">
             <CardHeader className="py-3 px-4 border-b border-border">
               <CardTitle className="text-xs font-semibold text-ink flex items-center gap-1.5">
-                <Globe className="h-3.5 w-3.5 text-accent" /> Active Route Telemetry (In-Memory Circular Window)
+                <Globe className="h-3.5 w-3.5 text-accent" /> Busiest Routes (Since Restart)
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">

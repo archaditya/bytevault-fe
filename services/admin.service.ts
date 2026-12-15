@@ -402,6 +402,8 @@ export interface TelemetryData {
   window_requests?: number;
   queue_depths?: Record<string, number>;
   latency: {
+    sample_count?: number;
+    window_seconds?: number;
     p50_ms: number;
     p95_ms: number;
     p99_ms: number;
@@ -425,6 +427,13 @@ export interface TelemetryData {
     count: number;
     errors: number;
     avg_ms: number;
+  }>;
+  slow_routes?: Array<{
+    route: string;
+    count: number;
+    errors: number;
+    avg_ms: number;
+    max_ms: number;
   }>;
 }
 
